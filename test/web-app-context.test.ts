@@ -26,18 +26,13 @@ it("allows operator caps while ignoring invalid context overrides", () => {
   }
 });
 
-it("publishes web windows through the client-facing catalog for every Argon effort", () => {
+it("publishes web windows through the client-facing catalog", () => {
   const oldChat = process.env.LYOD_CHATGPT_APP_MODELS;
   const oldClaude = process.env.LYOD_CLAUDE_APP_MODELS;
   try {
     process.env.LYOD_CHATGPT_APP_MODELS = "gpt-6,gpt-5-6-mini";
     process.env.LYOD_CLAUDE_APP_MODELS = "sonnet-5-5,auto";
     const catalog = buildOpenAIModelCatalog({ hasActiveProvider: () => true, getConfig: () => ({}) } as never);
-    for (const effort of ["low", "medium", "high"]) {
-      const model = catalog.find((entry) => entry.id === `gemini-4-argon-web-${effort}`);
-      assert.equal(model?.context_window, 1_000_000);
-      assert.equal(model?.meta.max_prompt_bytes, 16 * 1024 * 1024);
-    }
     assert.equal(catalog.find((model) => model.id === "claude-app-sonnet-5-5")?.context_window, 200_000);
     assert.equal(catalog.find((model) => model.id === "chatgpt-app-gpt-6")?.context_window, 32_768);
   } finally {

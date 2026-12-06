@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { isRecord } from "../../compat/schema-sanitizer.js";
-import { createToolBridge, type ToolBridge } from "../gemini-web/tool-bridge.js";
+import { createToolBridge, type ToolBridge } from "./tool-bridge.js";
 
 /** ClewdR's web backend drops custom tools; emulate them with the validated shared protocol. */
 export function prepareRequest(request: Record<string, unknown>): { request: Record<string, unknown>; bridge?: ToolBridge } {

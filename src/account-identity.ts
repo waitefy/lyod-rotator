@@ -32,7 +32,6 @@ export function getProviderCredentialDetails(
   let providerAccountId = cred?.providerAccountId || "";
   let secret = cred?.refreshToken || cred?.apiKey || "";
   if (provider === "chatgpt-app" || provider === "claude-app" || provider === "qwen-app" || provider === "deepseek-app") secret = cred?.sessionFile || "";
-  if (provider === "gemini-web") secret = cred?.cookiesFile || "";
 
   if (provider === "google-antigravity") {
     secret ||= norm.refreshToken || norm.apiKey || "";

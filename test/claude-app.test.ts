@@ -150,7 +150,7 @@ it("validates a private session file and preserves existing same-email credentia
   const config = await accountFromSessionFile(sessionFile);
   assert.equal(validateAccountConfig(config).ok, true);
   assert.equal((await claudeAppAdapter.validateCredentials(config)).ok, true);
-  const existing = [{ provider: "openai-codex", refreshToken: "codex-private" }, { provider: "gemini-web", cookiesFile: "/cookies.json" }];
+  const existing = [{ provider: "openai-codex", refreshToken: "codex-private" }, { provider: "ollama", apiKey: "ollama-private" }];
   const merged = mergeCredentials(existing, config.credentials)!;
   assert.equal(merged.length, 3);
   assert.ok(merged.some((credential) => credential.refreshToken === "codex-private"));

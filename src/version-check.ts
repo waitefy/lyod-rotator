@@ -176,7 +176,7 @@ export function performSelfUpdate(): { ok: boolean; from: string; to: string; me
 			ok: false,
 			from: currentVersion,
 			to: currentVersion,
-			message: "Lyod Rotator uses its fork release and upstream-sync workflow. See docs/fork-maintenance.md; npm self-update is disabled.",
+			message: "Update Lyod Rotator from its source checkout. npm self-update is disabled.",
 		};
 	}
 	const targetVersion = cachedInfo.latestVersion || "latest";

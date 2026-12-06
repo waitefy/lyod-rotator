@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   check:
-    if: github.repository == 'tuxevil/tuxevil-rotator'
     name: Typecheck and tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -40,3 +39,34 @@ jobs:
           name: coverage-html
           path: coverage/
           retention-days: 14
+
+  image:
+    name: Image and startup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the standard image
+        run: docker build --tag rotator-ci .
+
+      - name: Check HTTP startup
+        run: |
+          cat > "$RUNNER_TEMP/rotator-accounts.json" <<'JSON'
+          {
+            "accounts": [{
+              "email": "image-smoke@example.invalid",
+              "credentials": [{"provider": "ollama", "apiKey": "unused-smoke-key"}]
+            }],
+            "disabledProviders": ["ollama"]
+          }
+          JSON
+          container=$(docker create --publish 127.0.0.1::51200 \
+            --env TUXEVIL_ROTATOR_TELEMETRY=off rotator-ci)
+          trap 'docker logs "$container"; docker rm --force --volumes "$container"' EXIT
+          docker cp "$RUNNER_TEMP/rotator-accounts.json" "$container:/data/accounts.json"
+          docker start "$container"
+          address=$(docker port "$container" 51200/tcp)
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+            --max-time 3 "http://$address/v1/models" |
+            jq -e '.object == "list" and (.data | type == "array")'

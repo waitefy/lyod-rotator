@@ -129,7 +129,6 @@ export const PROVIDER_LABELS: Record<string, string> = {
   "google-antigravity": "Antigravity",
   ollama: "Ollama",
   "openai-codex": "Codex",
-  "gemini-web": "Gemini App",
   "chatgpt-app": "ChatGPT App",
   "claude-app": "Claude App",
   "qwen-app": "Qwen App",
@@ -151,7 +150,6 @@ export function providerLabel(id: string): string {
 export function quotaProvider(quota: Pick<ModelQuota, "providerId" | "modelKey">): string {
   if (quota.providerId) return quota.providerId;
   const key = String(quota.modelKey || "");
-  if (key === "gemini-web" || key.startsWith("gemini-web:")) return "gemini-web";
   if (key === "chatgpt-app") return "chatgpt-app";
   if (key === "claude-app") return "claude-app";
   if (key.startsWith("qwen-app:")) return "qwen-app";

@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { isRecord } from "../../compat/schema-sanitizer.js";
 import { matchesToolSchema, toolSchemaError } from "./tool-schema.js";
 
-export function toolDeclarationError(value: unknown): string | undefined {
+function toolDeclarationError(value: unknown): string | undefined {
   if (!isRecord(value) || typeof value.name !== "string" || !value.name.trim() ||
       [...value.name].some((character) => /\s/u.test(character) || character.charCodeAt(0) < 32)) return "Invalid client tool name";
   if (value.description !== undefined && typeof value.description !== "string") return "Invalid client tool description";
@@ -15,27 +15,6 @@ export function toolDeclarationError(value: unknown): string | undefined {
 }
 
 /** The API client executes these tools; this server only validates and translates calls. */
-export function isToolDeclaration(value: unknown): boolean {
-  return toolDeclarationError(value) === undefined;
-}
-
-export function toolDeclarations(request: Record<string, unknown>): Record<string, unknown>[] {
-  if (!Array.isArray(request.tools) || request.tools.length === 0) return [];
-  const declarations: Record<string, unknown>[] = [];
-  for (const group of request.tools) {
-    if (!isRecord(group) || !Array.isArray(group.functionDeclarations) || !group.functionDeclarations.length) {
-      throw new Error("Unsupported tool declarations");
-    }
-    for (const tool of group.functionDeclarations) {
-      const error = toolDeclarationError(tool);
-      if (error || !isRecord(tool)) throw new Error(error ?? "Invalid tool declaration");
-      if (declarations.some((entry) => entry.name === tool.name)) throw new Error("Duplicate tool declaration");
-      declarations.push(tool);
-    }
-  }
-  return declarations;
-}
-
 export interface ToolBridge {
   instruction: string;
   parse(text: string): Record<string, unknown>;

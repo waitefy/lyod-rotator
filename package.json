@@ -1,7 +1,7 @@
 {
   "name": "lyod-rotator",
-  "version": "4.2.1-argon.1",
-  "description": "Multi-provider AI gateway with account rotation, quota-aware routing and Gemini App support; a fork of tuxevil-rotator.",
+  "version": "4.2.1",
+  "description": "Multi-provider AI gateway with account rotation and quota-aware routing; a fork of tuxevil-rotator.",
   "license": "MIT",
   "type": "module",
   "bin": {
@@ -21,8 +21,7 @@
     "lint": "eslint src test scripts/dashboard-dev.ts",
     "coverage": "c8 --reporter=text --reporter=html --check-coverage --lines=60 --branches=50 --functions=60 --statements=60 npm test",
     "check": "npm run typecheck && npm run typecheck:test && npm test && npm run lint",
-    "dashboard:dev": "tsx scripts/dashboard-dev.ts",
-    "test:gemini-web": "python3 -m unittest discover -s test -p 'gemini_web_*test.py' -v"
+    "dashboard:dev": "tsx scripts/dashboard-dev.ts"
   },
   "files": [
     "bin/",
@@ -32,10 +31,7 @@
     "CHANGELOG.md",
     "README.md",
     "LICENSE",
-    "tuxevil-rotator_logo.png",
-    "requirements-gemini-web.txt",
-    "Dockerfile.gemini-web",
-    "docs/gemini-web.md"
+    "tuxevil-rotator_logo.png"
   ],
   "keywords": [
     "ai",
@@ -71,7 +67,6 @@
     "typescript": "^5.7.0",
     "typescript-eslint": "^8.62.1"
   },
-  "private": true,
   "homepage": "https://github.com/waitefy/lyod-rotator#readme",
   "bugs": {
     "url": "https://github.com/waitefy/lyod-rotator/issues"

@@ -1,9 +1,8 @@
+import { isAbsolute } from "node:path";
 import { isCustomQuotaRule } from "./custom-quota.js";
 import { webAppProvider } from "./providers/web-app/credentials.js";
 import { isClaudeAppModel } from "./providers/claude-app/credentials.js";
-import { isAbsolute } from "node:path";
 import { isChatGptAppModel } from "./providers/chatgpt-app/credentials.js";
-import { getWebThinkingLevel } from "./providers/gemini-web/credentials.js";
 import {
 	MAX_QUOTA_POLL_INTERVAL_MS,
 	MIN_QUOTA_POLL_INTERVAL_MS,
@@ -65,7 +64,7 @@ export function isKnownNonGoogleModel(model: string): boolean {
 	if (!trimmed) return false;
 	if (webAppProvider(trimmed) || isChatGptAppModel(trimmed) || isClaudeAppModel(trimmed)) return true;
 	const lower = trimmed.toLowerCase();
-	if (isCodexRequestModel(trimmed) || getWebThinkingLevel(lower) !== undefined) return true;
+	if (isCodexRequestModel(trimmed)) return true;
 	if (isOpenCodeZenModel(trimmed) || isOpenCodeZenModel(lower)) return true;
 	return Object.keys(MODEL_TIER_ACCESS).some((k) => k.toLowerCase() === lower);
 }
@@ -102,10 +101,6 @@ export function validateAccountConfig(value: unknown, path = "account"): Validat
 				if (!isNonEmptyString(cred.sessionFile) || !isAbsolute(cred.sessionFile)) {
 					errors.push(`${cpath}.sessionFile must be an absolute file path`);
 				}
-			} else if (cred.provider === "gemini-web") {
-				if (!isNonEmptyString(cred.cookiesFile) || !isAbsolute(cred.cookiesFile)) {
-					errors.push(`${cpath}.cookiesFile must be an absolute file path`);
-				}
 			} else if (cred.provider === "openai-codex") {
 				if (!isNonEmptyString(cred.refreshToken)) errors.push(`${cpath}.refreshToken must be a non-empty string`);
 				if (cred.providerAccountId !== undefined && !isNonEmptyString(cred.providerAccountId)) {
@@ -122,8 +117,6 @@ export function validateAccountConfig(value: unknown, path = "account"): Validat
 			if (!isNonEmptyString(value.apiKey)) errors.push(`${path}.apiKey must be a non-empty string`);
 		} else if (provider === "chatgpt-app" || provider === "claude-app" || provider === "qwen-app" || provider === "deepseek-app") {
 			errors.push(`${path}: App providers require credentials with an absolute sessionFile path`);
-		} else if (provider === "gemini-web") {
-			errors.push(`${path}: Gemini Web requires credentials with an absolute cookiesFile path`);
 		} else if (provider === "openai-codex") {
 			if (!isNonEmptyString(value.codexRefreshToken ?? value.refreshToken)) {
 				errors.push(`${path}.codexRefreshToken or refreshToken must be a non-empty string`);
