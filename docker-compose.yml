@@ -1,10 +1,9 @@
 services:
   tuxevil-rotator:
-    # Build this fork locally; the upstream image does not include its providers.
+    # Build this fork locally.
     image: lyod-rotator:local
     build:
       context: .
-      dockerfile: Dockerfile.gemini-web
     container_name: tuxevil-rotator
     ports:
       - "127.0.0.1:51200:51200"

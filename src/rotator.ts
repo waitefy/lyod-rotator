@@ -1215,9 +1215,6 @@ export class AccountRotator {
       if (windows.length > 0) return Math.min(...windows.map((quota) => quota.percentRemaining));
     }
     if (!q) return -1;
-    // Gemini Web windows are refreshed best-effort. Let a reset account be
-    // checked by the worker rather than keeping a stale zero indefinitely.
-    if (q.providerId === "gemini-web" && q.resetTime && Date.parse(q.resetTime) <= Date.now()) return -1;
     // Legacy Ollama state used a session pool gated by a weekly pool. Keep
     // that compatibility rule only for old in-memory state; current Ollama
     // accounts expose one monthly pool and need no secondary gate.
@@ -4102,8 +4099,6 @@ export class AccountRotator {
   }
 
   private resolveQuotaStateKey(modelKey: string): string {
-    // The generic Gemini family resolver also matches this provider's pool.
-    if (modelKey === "gemini-web") return modelKey;
     return dynamicCatalog.resolveQuotaPool(modelKey) ??
       resolveQuotaModelKey(modelKey) ??
       modelKey;
@@ -4305,16 +4300,7 @@ export class AccountRotator {
       }
     }
     const routingDiagnostics: Record<string, RoutingModelDiagnostics> = {};
-    const diagnosticCatalog = this.getModelCatalog();
     for (const modelKey of knownModels) {
-      const providerId = getProviderIdForPoolKey(modelKey);
-      const catalogModel = modelKey.startsWith(`${providerId}:`)
-        ? modelKey.slice(providerId.length + 1) : modelKey;
-      if (isProviderModelOff(this, providerId, catalogModel)) continue;
-      const poolModels = diagnosticCatalog.filter(
-        (model) => model.providerId === providerId && model.quotaPool === modelKey,
-      );
-      if (poolModels.length > 0 && poolModels.every((model) => model.offReason !== null)) continue;
       routingDiagnostics[modelKey] = this.buildRoutingDiagnostics(
         modelKey,
         now,
@@ -4560,9 +4546,6 @@ export class AccountRotator {
     const receivesCodexCredential = accountConfig.credentials?.some(
       (credential) => credential.provider === "openai-codex",
     );
-    const receivesWebCredential = accountConfig.credentials?.some(
-      (credential) => credential.provider === "gemini-web",
-    );
     const existingIndex = this.accounts.findIndex(
       (account) => account.config.email === accountConfig.email,
     );
@@ -4593,10 +4576,6 @@ export class AccountRotator {
             delete existing.providerTokens;
           }
         }
-      }
-      if (receivesWebCredential) {
-        if (existing.invalidProviders) delete existing.invalidProviders["gemini-web"];
-        if (existing.providerCooldowns) delete existing.providerCooldowns["gemini-web"];
       }
       this.config.accounts[existingIndex] = existing.config;
       this.log(`${accountConfig.email}: account updated via hosted login`);

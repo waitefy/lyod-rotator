@@ -13,7 +13,6 @@ lyod-rotator start
 
 Node.js 22+ is required. Existing `tuxevil-rotator` commands and config paths are
 compatible. Installing the upstream npm package does not install this fork.
-For Gemini App dependencies and sessions, follow [the provider guide](gemini-web.md).
 
 Dashboard: `http://localhost:51200/dashboard`. Add providers at `/login-cli`.
 
@@ -27,15 +26,8 @@ docker compose build
 docker compose up -d
 ```
 
-Compose builds `Dockerfile.gemini-web` into `lyod-rotator:local` and retains the
-existing `tuxevil-rotator` service/container name. It persists data in
-`./docker-data`, binds `127.0.0.1:51200` and runs as UID/GID 1000. Existing Gemini
-session mounts and environment settings must be retained when updating a deployment.
-The upstream GHCR image does not contain this fork's additions.
+Compose builds the standard Dockerfile into `lyod-rotator:local`. It keeps the existing service name, data mount and loopback port binding.
 
-For versioned builds, provenance checks and transfer to a server, see
-[fork maintenance](fork-maintenance.md). Building or publishing a candidate image
-does not update a running service automatically.
 
 **Enable Virtual Keys and Spend Logging inside Docker:**
 
@@ -145,10 +137,7 @@ The dashboard signs in with a session cookie. Forwarding `Host` lets the rotator
 
 ## Updating
 
-Upstream releases are merged into this fork through the
-[upstream-sync workflow](fork-maintenance.md#upstream-synchronization). Review and
-merge the update before rebuilding. Do not install `tuxevil-rotator@latest` over
-this fork; npm self-update is disabled here.
+Update this checkout and rebuild. The fork uses source updates instead of npm self-update.
 
 For a clean source checkout on the branch you deploy:
 

@@ -46,13 +46,11 @@ export interface ProviderCredential {
   provider: string;
   /** Ollama Cloud: static API key (never expires). */
   apiKey?: string;
-  /** Absolute path to a private Gemini App cookie JSON; cookie values stay outside config. */
-  cookiesFile?: string;
   /** Google Antigravity: OAuth refresh token. */
   refreshToken?: string;
   /** Google Antigravity: Cloud project id. */
   projectId?: string;
-  /** Provider account id from OAuth (Codex) or authenticated bootstrap (Gemini App). */
+  /** Codex/ChatGPT workspace or account id from the OAuth identity claim. */
   providerAccountId?: string;
   // How the projectId was obtained.
   projectSource?: "google" | "manual";

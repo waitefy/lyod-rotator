@@ -150,7 +150,7 @@ switch (command) {
     const { initDb } = await import("./db-store.js");
     await initDb();
     const { printDoctorReport, runDoctor } = await import("./doctor.js");
-    const result = await runDoctor(process.env, { geminiWebProbe: args.includes("--gemini-web-probe") });
+    const result = await runDoctor();
     printDoctorReport(result);
     process.exit(result.ok ? 0 : 1);
     break;
@@ -393,7 +393,6 @@ switch (command) {
     console.log(
       "  lyod-rotator doctor    Validate config and local state",
     );
-    console.log("  lyod-rotator doctor --gemini-web-probe  Check Gemini App sessions and Argon access (no generation)");
     console.log(
       "  lyod-rotator migrate   Copy legacy config files safely",
     );
