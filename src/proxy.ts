@@ -87,7 +87,6 @@ import { isDbConfigured } from "./db-store.js";
 import {
   handleHostedCallback,
   serveLoginLanding,
-  serveGeminiWebLogin,
   startHostedLogin,
   serveCliLogin,
   handleCliLoginApi,
@@ -189,7 +188,6 @@ import {
   handleAnthropicMessages,
   handleGeminiGenerateContent,
   handleOpenAIChatCompletions,
-  handleOpenAIImageGenerations,
   handleOpenAIResponsesCancel,
   handleOpenAIResponsesCreate,
   handleOpenAIResponsesDelete,
@@ -347,7 +345,6 @@ export type UpstreamAction =
       errorText: string;
       endpoint: string;
     }
-  | { kind: "web-error"; httpStatus: number; errorText: string; endpoint: string }
   | { kind: "flagged-401"; errorText: string; endpoint: string }
   | { kind: "flagged-403"; errorText: string; endpoint: string }
   | { kind: "forbidden"; errorText: string; endpoint: string }
@@ -375,16 +372,12 @@ export async function classifyUpstreamResponse(
   modelKey: string,
   providerId = DEFAULT_PROVIDER,
 ): Promise<UpstreamAction> {
-  if (providerId === "gemini-web" && !response.ok && response.status !== 429) {
-    return { kind: "web-error", httpStatus: response.status,
-      errorText: await response.text().catch(() => ""), endpoint };
-  }
   if (response.status === 429) {
     const errorText = await response.text().catch(() => "");
     const rateLimitReason = classifyRateLimitReason(errorText, response.status);
     const providerResourceExhausted = rateLimitReason === "quota-exhausted";
     const cooldownMs = providerResourceExhausted
-      ? providerId === DEFAULT_PROVIDER || providerId === "openai-codex" || providerId === "gemini-web"
+      ? providerId === DEFAULT_PROVIDER || providerId === "openai-codex"
         ? parseRetryAfterMs(
             errorText,
             response.headers,
@@ -560,24 +553,6 @@ async function handleUpstreamAccountAction(
     writeLog,
     recordFailureAttempt,
   } = options;
-
-  // A browser session failure must never flag the parent account or its OAuth credentials.
-  if (action.kind === "web-error") {
-    const canRecover = [401, 403, 409, 503, 504].includes(action.httpStatus);
-    if (action.httpStatus === 401) {
-      rotator.markProviderInvalid(account, "gemini-web", "Gemini Web session requires reconnection");
-    } else if (action.httpStatus === 403) {
-      rotator.setProviderCooldown(account, "gemini-web", 60_000);
-    } else if (canRecover) {
-      rotator.setProviderCooldown(account, "gemini-web", 15_000);
-    }
-    logRequestEnd(action.httpStatus, `endpoint=${action.endpoint}`);
-    if (canRecover && options.canRetry) {
-      const nextAccount = await rotateAndRelease();
-      if (nextAccount) return { kind: "retry" };
-    }
-    return buildFailureDecision(options, action.httpStatus, action.errorText);
-  }
 
   if (
     provider.id === "openai-codex" &&
@@ -1141,15 +1116,14 @@ export async function benchmarkAccount(
     }
 
     const usage = benchmarkSpec.parseUsage(raw);
-    const outputTokens = benchmarkProvider.id === "gemini-web"
-      ? null : usage?.outputTokens ?? Math.max(1, Math.ceil(raw.length / 4));
+    const outputTokens = usage?.outputTokens ?? Math.max(1, Math.ceil(raw.length / 4));
     return {
       account: label,
       status: "success",
       latencyMs,
       ttfbMs,
       outputTokens,
-      tokensPerSecond: outputTokens === null ? null : outputTokens / Math.max(latencyMs / 1000, 0.001),
+      tokensPerSecond: outputTokens / Math.max(latencyMs / 1000, 0.001),
     };
   } catch (err) {
     return benchmarkFailure(account, startedAt, formatError(err), ttfbMs);
@@ -2439,16 +2413,10 @@ export function startProxy(
       return;
     }
 
-    if (method === "GET" && pathname === "/login-gemini") {
-      if (!requireAdmin(req, res)) return;
-      serveGeminiWebLogin(res, new URL(url, "http://localhost").searchParams.get("account") ?? "");
-      return;
-    }
-
     if (method === "GET" && pathname === "/login-cli") {
       if (!requireAdmin(req, res)) return;
       trackFeature("cliLogin");
-      serveCliLogin(res, rotator, new URL(url, "http://localhost").searchParams.get("account") ?? "");
+      serveCliLogin(res, rotator);
       return;
     }
 
@@ -2800,15 +2768,6 @@ export function startProxy(
       return;
     }
 
-    if (method === "POST" && pathname === "/v1/images/generations") {
-      handleOpenAIImageGenerations(req, res, rotator).catch((err) => {
-        log(`Image generation error: ${err}`, rotator, "error");
-        if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: { message: "Internal image generation error", type: "server_error" } }));
-      });
-      return;
-    }
-
     if (method === "POST" && pathname === "/v1/chat/completions") {
       handleOpenAIChatCompletions(req, res, rotator).catch((err) => {
         log(`OpenAI compat error: ${err}`, rotator, "error");
@@ -3010,12 +2969,11 @@ export function startProxy(
     closeAllAudioWebSockets(serverClosing.signal);
   });
 
-    const publicHost = process.env.TUXEVIL_ROTATOR_PUBLIC_HOST || process.env.ROTATOR_PUBLIC_HOST || (bindHost === "0.0.0.0" || bindHost === "::" ? "rotator.lyod.online" : bindHost);
   server.listen(port, bindHost, () => {
     log(`Listening on ${bindHost}:${port}`, rotator);
-    log(`Dashboard: http://${publicHost}/dashboard (direct: http://${publicHost}:${port}/dashboard)`, rotator);
+    log(`Dashboard: http://localhost:${port}/dashboard`, rotator);
     log(`Audio Stream WS: ws://localhost:${port}/ws`, rotator);
-    log(`Hosted login: http://${publicHost}/login (direct: http://${publicHost}:${port}/login)`, rotator);
+    log(`Hosted login: http://localhost:${port}/login`, rotator);
   });
   return server;
 }
