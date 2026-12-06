@@ -9,13 +9,12 @@ import {
 } from "../src/providers/credential-helpers.js";
 
 describe("provider pool and credential ordering", () => {
-  it("appends the web provider after the historical credential order", () => {
+  it("defines the provider order as antigravity, ollama, opencode, codex", () => {
     assert.deepEqual(PROVIDER_ORDER, [
       "google-antigravity",
       "ollama",
       "opencode-zen",
       "openai-codex",
-      "gemini-web",
     ]);
   });
 

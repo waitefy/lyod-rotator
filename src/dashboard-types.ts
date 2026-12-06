@@ -199,7 +199,7 @@ export interface SessionInfo {
 export interface CatalogProvider {
   id: string;
   name: string;
-  credentialKind: "oauth" | "api-key" | "web-session";
+  credentialKind: "oauth" | "api-key";
   /** False when the operator turned the provider off. */
   enabled: boolean;
 }

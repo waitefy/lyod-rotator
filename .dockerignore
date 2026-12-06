@@ -5,12 +5,3 @@ npm-debug.log
 docker-data
 coverage
 *.tmp
-
-.venv-gemini-web
-__pycache__
-**/__pycache__
-.gemini-web-cache
-**/.gemini-web-cache
-.gemini-web-engine
-**/.gemini-web-engine
-.cache
