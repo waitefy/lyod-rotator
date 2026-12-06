@@ -2,7 +2,7 @@
 
 [![Node.js](https://img.shields.io/badge/node-%3E%3D22-brightgreen)](package.json)
 [![License](https://img.shields.io/github/license/waitefy/lyod-rotator)](LICENSE)
-[![Fork checks](https://github.com/waitefy/lyod-rotator/actions/workflows/argon-ci.yml/badge.svg)](https://github.com/waitefy/lyod-rotator/actions/workflows/argon-ci.yml)
+[![Fork checks](https://github.com/waitefy/lyod-rotator/actions/workflows/ci.yml/badge.svg)](https://github.com/waitefy/lyod-rotator/actions/workflows/ci.yml)
 
 A multi-provider AI gateway with account rotation, quota-aware routing and an
 OpenAI-compatible endpoint for coding agents and other clients.
@@ -10,21 +10,8 @@ OpenAI-compatible endpoint for coding agents and other clients.
 Lyod Rotator is maintained by [waitefy](https://github.com/waitefy) and builds on
 [tuxevil-rotator](https://github.com/tuxevil/tuxevil-rotator) by
 [Sebastián Real (tuxevil)](https://github.com/tuxevil) and its contributors.
-The recorded upstream base is **v4.2.1**; see [fork-base.json](fork-base.json).
-This fork was previously named **tuxevil-rotator-argon**.
 
 ## What this fork adds
-
-- **Gemini App (`gemini-web`)** alongside the upstream providers. Argon is
-  exposed as separate Low, Medium and High model IDs, with verification of the
-  selected model and no intentional fallback to Flash.
-- An adapter for tool use, streaming, image/file inputs and image generation.
-  Availability depends on the Google account and web protocol; see
-  [Gemini App setup and limitations](docs/gemini-web.md).
-- Browser-based session setup, account identity and quota handling, and provider
-  connection from `/login-cli`.
-- Pinned dependencies, reproducible container provenance and scheduled proposals
-  to merge upstream releases. See [fork maintenance](docs/fork-maintenance.md).
 
 An experimental **ChatGPT App bridge** is available as an optional, separately
 configured chat2api sidecar; see [setup and validation boundaries](docs/chatgpt-app.md).
@@ -39,9 +26,7 @@ The preferred command is `lyod-rotator`. The `tuxevil-rotator` and
 and client provider/model IDs retain their existing meaning. No account migration
 or fresh login is required for this rename.
 
-The historical `-argon.N` version suffix and `argon-*.yml` workflow filenames remain
-compatible with the release and upstream-sync pipeline. The original MIT license
-and author attribution are preserved.
+The original MIT license and author attribution are preserved.
 
 Install this fork **from source or build its container locally**. Installing
 `tuxevil-rotator` from npm or pulling `ghcr.io/tuxevil/tuxevil-rotator` installs the
@@ -172,8 +157,7 @@ Existing `enc:v1` records remain decryptable during migration; newly written rec
 
 ## Quick Start
 
-**Requirements:** Node.js 22+. Gemini App setup also needs the dependencies and
-session configuration described in [its setup guide](docs/gemini-web.md).
+**Requirements:** Node.js 22+.
 
 ### Source installation
 
@@ -187,8 +171,7 @@ lyod-rotator start
 ```
 
 Other existing providers use `login --provider ollama`, `--provider openai-codex`
-or `--provider opencode-zen`. Gemini App connection is available at `/login-cli`;
-see [Gemini App setup](docs/gemini-web.md) before sending requests.
+or `--provider opencode-zen`.
 
 ### Docker (local build)
 
@@ -200,10 +183,7 @@ docker compose build
 docker compose up -d
 ```
 
-Compose builds `Dockerfile.gemini-web` as `lyod-rotator:local`. Existing Compose
-service/container names and data mounts are retained for compatibility. Build on
-your PC, then transfer the image to a small server; see
-[fork maintenance](docs/fork-maintenance.md).
+Compose builds the standard Dockerfile as `lyod-rotator:local` and keeps the existing service name and data mount.
 
 Dashboard: `http://localhost:51200/dashboard`. Provider connection:
 `http://localhost:51200/login-cli`.

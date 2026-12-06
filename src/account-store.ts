@@ -75,9 +75,6 @@ function validateCredentialLengths(
     if (typeof cred.sessionFile === "string" && cred.sessionFile.length > 4096) {
       throw new Error(`Credential sessionFile for ${cred.provider} exceeds maximum length`);
     }
-    if (typeof cred.cookiesFile === "string" && cred.cookiesFile.length > 4096) {
-      throw new Error(`Credential cookiesFile for ${cred.provider} exceeds maximum length`);
-    }
     if (typeof cred.apiKey === "string" && cred.apiKey.length > MAX_REFRESH_TOKEN_LENGTH) {
       throw new Error(`Credential apiKey for ${cred.provider} exceeds maximum length`);
     }

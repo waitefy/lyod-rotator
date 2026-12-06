@@ -32,14 +32,10 @@ import {
   type CodexOAuthConfig,
 } from "./providers/openai-codex/oauth.js";
 import type { AccountConfig, Config } from "./types.js";
-import { validateCredentials as validateWebCredentials } from "./providers/gemini-web/credentials.js";
-import { runWebWorker } from "./providers/gemini-web/forward.js";
-import { webAccountFromIdentity } from "./providers/gemini-web/identity.js";
 import { accountFromSessionFile } from "./providers/chatgpt-app/credentials.js";
 
 interface AccountSink {
   addOrUpdateAccount(account: AccountConfig): Promise<void>;
-  removeAccount?(email: string): Promise<boolean>;
   getConfig?(): Config;
   replaceConfig?(config: Config): Promise<void>;
 }
@@ -241,63 +237,6 @@ function renderPage(title: string, body: string): string {
 </html>`;
 }
 
-export function serveGeminiWebLogin(res: ServerResponse, account = ""): void {
-  if (account.length > 254 || [...account].some(char => char.charCodeAt(0) < 32) ||
-      (account && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(account))) {
-    res.writeHead(400, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
-    res.end(renderPage("Gemini App", "<h1>Invalid account</h1><p>Open this page from the account card.</p>"));
-    return;
-  }
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" });
-  res.end(renderPage("Connect Gemini App", geminiWebLoginPanel(account)));
-}
-
-function geminiWebLoginPanel(account = ""): string {
-  return `<h1>${account ? "Reconnect" : "Connect"} Gemini App</h1>
-<p>${account ? `Sign in as <strong>${escapeHtml(account)}</strong>. A different account will not replace this session.` : "Sign in to the Google account you want to add. Existing accounts are updated automatically."}</p>
-<ol><li>Click <strong>Open Firefox</strong> and allow the local Rotator Login helper to open.</li>
-<li>Sign in to Google in the separate window and check that Argon is available.</li>
-<li>Close that Firefox window. The helper verifies and saves the session automatically.</li></ol>
-<a class="cta" id="gemini-connect" data-account="${escapeHtml(account)}">Open Firefox</a>
-<p id="gemini-status" role="status" aria-live="polite">Checking the saved connection…</p>
-<div class="note">The local login helper must be installed on this computer. Google sign-in happens on your PC. No passwords or cookies need to be pasted here.</div>
-<p>If Firefox does not open, the helper may be missing or the browser may be waiting for permission to open it.</p>
-<p><a href="/dashboard/accounts">Back to accounts</a></p>
-<script>
-(() => {
-  const button = document.getElementById('gemini-connect');
-  const status = document.getElementById('gemini-status');
-  const account = button.dataset.account;
-  const link = new URL('tuxevil-gemini://login');
-  link.searchParams.set('origin', location.origin);
-  if (account) link.searchParams.set('account', account);
-  button.href = link.href;
-  let polls = 0;
-  let stopped = false;
-  addEventListener('pagehide', () => { stopped = true; });
-  async function poll() {
-    try {
-      const response = await fetch('/api/status', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) });
-      if (!response.ok) throw new Error();
-      const data = await response.json();
-      const web = data.accounts.filter(a => (a.provider || '').split('+').includes('gemini-web'));
-      const target = web.find(a => a.email.toLowerCase() === account.toLowerCase());
-      const ready = web.filter(a => !a.invalidProviders?.['gemini-web']).length;
-      status.textContent = account
-        ? !target ? 'This account has no saved Gemini App connection yet.'
-          : target.invalidProviders?.['gemini-web'] ? 'Sign-in required. Complete the login in Firefox and close its window.'
-          : 'Gemini App session is connected. Usage limits may still apply.'
-        : ready + ' Gemini App connection(s) saved; ' + (web.length - ready) + ' need sign-in. This page refreshes automatically.';
-    } catch {
-      status.textContent = 'Could not refresh connection status. Return to the dashboard to check it.';
-    }
-    if (!stopped && ++polls < 120) setTimeout(poll, 5000);
-  }
-  void poll();
-})();
-</script>`;
-}
-
 export function serveLoginLanding(res: ServerResponse): void {
   const hostedReady = isHostedOAuthConfigured();
   const oauth = hostedReady ? getOAuthClientConfig() : null;
@@ -438,7 +377,6 @@ export function serveCliLogin(
 
 <div class="tabs">
   <button class="tab active" data-panel="panel-google">Google (Antigravity)</button>
-  <button class="tab" data-panel="panel-gemini-web">Gemini App</button>
   <button class="tab" data-panel="panel-chatgpt-app">ChatGPT App</button>
   <button class="tab" data-panel="panel-codex">OpenAI Codex</button>
   <button class="tab" data-panel="panel-ollama">Ollama Cloud</button>
@@ -466,10 +404,6 @@ ${authUrl && sessionId ? `<h3 style="margin:24px 0 8px;font-size:18px;">Step 1 &
     Connect Account
   </button>
 </form>` : `<div class="note error">Google OAuth is not configured for this server. Set ANTIGRAVITY_CLIENT_ID, ANTIGRAVITY_CLIENT_SECRET and ANTIGRAVITY_REDIRECT_URI to enable it.</div>`}
-</div>
-
-<div class="panel" id="panel-gemini-web">
-${geminiWebLoginPanel(account)}
 </div>
 
 <div class="panel" id="panel-chatgpt-app">
@@ -842,7 +776,6 @@ export async function handleCliLoginApi(
     redirectUrl?: string;
     email?: string;
     apiKey?: string;
-    cookiesFile?: string;
     sessionFile?: string;
     model?: string;
     enabled?: boolean;
@@ -860,7 +793,6 @@ export async function handleCliLoginApi(
       redirectUrl?: string;
       email?: string;
       apiKey?: string;
-      cookiesFile?: string;
       sessionFile?: string;
       model?: string;
       enabled?: boolean;
@@ -889,49 +821,6 @@ export async function handleCliLoginApi(
     await rotator.addOrUpdateAccount(entry);
     res.writeHead(200, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ ok: true, email: entry.email, isNew, verified: false }));
-    return;
-  }
-
-  if (provider === "gemini-web") {
-    const email = typeof body.email === "string" ? body.email.trim() : "";
-    const cookiesFile = typeof body.cookiesFile === "string" ? body.cookiesFile : "";
-    let entry: AccountConfig = { email, credentials: [{ provider: "gemini-web", cookiesFile }] };
-    const validation = await validateWebCredentials(entry);
-    if (!email || email.length > MAX_ACCOUNT_EMAIL_LENGTH || !validation.ok) {
-      res.writeHead(400, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: "A valid account identifier and private cookie file are required" }));
-      return;
-    }
-    const { response } = await runWebWorker({ mode: "probe", cookiesFile, includeIdentity: true });
-    const result: unknown = await response.json();
-    if (!response.ok) {
-      res.writeHead(response.status, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: "Gemini App sign-in rejected or Argon unavailable; reconnect the browser session" }));
-      return;
-    }
-    try {
-      entry = webAccountFromIdentity((result as { identity?: unknown })?.identity, cookiesFile);
-    } catch {
-      res.writeHead(401, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ ok: false, error: "Cannot identify the authenticated Gemini account; reconnect the browser session" }));
-      return;
-    }
-    const accounts = rotator.getConfig?.().accounts ?? [];
-    const target = accounts.find((account) => account.email.toLowerCase() === entry.email);
-    if (target) {
-      entry.email = target.email;
-      entry.label = target.label ?? entry.label;
-    }
-    // Only retire synthetic, web-only entries for this exact session file.
-    // Other provider credentials and other real accounts must remain intact.
-    const legacy = accounts.filter((account) => account.email !== entry.email && account.email.endsWith("@local") &&
-      account.credentials?.length === 1 && account.credentials[0].provider === "gemini-web" &&
-      account.credentials[0].cookiesFile === cookiesFile);
-    const { isNew } = await addAccountToConfig(entry);
-    await rotator.addOrUpdateAccount(entry);
-    for (const account of legacy) await rotator.removeAccount?.(account.email);
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(JSON.stringify({ ok: true, email: entry.email, isNew }));
     return;
   }
 
